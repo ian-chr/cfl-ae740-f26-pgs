@@ -1,0 +1,10 @@
+# Ignore DAPs, Images, and Logs directories
+DAPs/
+Images/
+Logs/
+
+# Ignore Python cache directories
+__pycache__/
+
+# Ignore all text files
+*.txt
