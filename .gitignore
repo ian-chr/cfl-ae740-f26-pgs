@@ -1,0 +1,9 @@
+# Ignore all text and CSV files
+*.txt
+*.csv
+
+# Ignore all Python bytecode cache directories
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
