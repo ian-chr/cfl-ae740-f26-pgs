@@ -5,6 +5,7 @@
     python pgs.py track      # Pi 4: SDR APRS + APRS-IS + rotor
     python pgs.py fxb        # FXB GS
     python pgs.py relay      # Mac: pull from Pi, upload to MIDAS
+    python pgs.py doctor X   # check deps/hardware for profile X before launch
     python pgs.py status     # health: last beacon per team, last APRS pkt + source
 Ctrl-C stops everything. Crashed processes restart after 3 s.
 """
@@ -75,6 +76,36 @@ def run_profile(profile):
         for t in ths: t.join()
 
 
+CHECKS = {  # profile -> [(label, shell test)]
+    "beacon": [
+        ("conda", "{conda} --version"),
+        ("gnuradio+uhd+lora_sdr", "{conda} run -n gnuradio python -c 'import gnuradio.uhd, gnuradio.lora_sdr'"),
+        ("USRP visible", "{conda} run -n gnuradio uhd_find_devices | grep -q Serial"),
+        ("decode.py", "test -f {lora_gnu_radio}/CFLTXRX/decode.py"),
+    ],
+    "track": [
+        ("rtl_fm", "command -v rtl_fm"), ("multimon-ng", "command -v multimon-ng"),
+        ("aprslib/pymap3d/serial", "python3 -c 'import aprslib, pymap3d, serial'"),
+        ("RTL-SDR dongle", "rtl_test -t 2>&1 | grep -q 'Found 1\\|Found [1-9]'"),
+        ("yaesu-gs-2", "test -f {yaesu_gs}/config.py"),
+    ],
+    "relay": [("requests", "python3 -c 'import requests'"), ("secrets.env", "test -f {pgs_ops}/secrets.env")],
+}
+CHECKS["fxb"] = CHECKS["track"][2:]
+
+
+def doctor(profile):
+    cp = pgs_config.load(); paths = pgs_config.paths(cp)
+    bad = 0
+    for label, test in CHECKS.get(profile, []):
+        ok = subprocess.run(test.format(**paths), shell=True, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL).returncode == 0
+        bad += not ok
+        print(f"  [{'ok' if ok else 'FAIL'}] {label}")
+    print("ready" if not bad else f"{bad} problem(s): see install/install_pi5.sh or install_pi4.sh")
+    return bad
+
+
 def status():
     cp = pgs_config.load(); paths = pgs_config.paths(cp)
     now = time.time()
@@ -106,6 +137,7 @@ def status():
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "status": status()
+    elif cmd == "doctor": sys.exit(doctor(sys.argv[2] if len(sys.argv) > 2 else sys.exit("usage: pgs.py doctor beacon|track|fxb|relay")))
     elif cmd == "relay": os.execvp(sys.executable, [sys.executable, os.path.join(pgs_config.HERE, "midas_relay.py")] + sys.argv[2:])
     elif cmd: run_profile(cmd)
     else: print(__doc__)

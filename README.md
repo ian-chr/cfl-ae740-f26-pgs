@@ -28,6 +28,17 @@ delay a beacon; the backlog uploads when the Mac is connected, or after the flig
 Ctrl-C stops everything in that terminal; a crashed process restarts after 3 s.
 Imaging (`uplink-gs/request_file.py`) is still manual.
 
+## Installing dependencies (once per Pi)
+
+```bash
+./install/install_pi5.sh     # Pi 5: Miniforge, conda env "gnuradio" (GNU Radio, UHD, gr-lora_sdr), USRP images
+./install/install_pi4.sh     # Pi 4: apt rtl-sdr + multimon-ng, venv ~/gs with aprslib/pymap3d/pyserial/adafruit
+python pgs.py doctor beacon  # (or track / fxb / relay) -- verifies deps AND hardware before launch
+```
+Both scripts are idempotent. After the Pi 5 install set `conda = ~/miniforge3/bin/conda` in `pgs.ini`
+(`pgs.py` runs commands through a non-login shell, so `conda` is not on PATH).
+On the Pi 4 enable SPI (`raspi-config`) for the LoRa bonnet.
+
 ## One-time setup
 
 **Every machine:** clone this repo, copy/edit its own `pgs.ini` (`[paths]` differ per machine).
