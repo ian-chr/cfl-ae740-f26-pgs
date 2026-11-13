@@ -32,7 +32,8 @@ echo ">> Fetching USRP firmware/FPGA images"
 
 echo ">> Verifying"
 "$CONDA" run -n "$ENV_NAME" python -c "
-import gnuradio, gnuradio.uhd, gnuradio.lora_sdr, numpy
-print('OK: gnuradio', gnuradio.__version__, '+ uhd + lora_sdr')"
+from gnuradio import gr
+import gnuradio.uhd, gnuradio.lora_sdr, numpy
+print('OK: gnuradio', gr.version(), '+ uhd + lora_sdr')"
 echo ">> USRP check (plug in the B205mini): $CONDA run -n $ENV_NAME uhd_find_devices"
 echo "Set in pgs.ini [paths]:  conda = $CONDA"

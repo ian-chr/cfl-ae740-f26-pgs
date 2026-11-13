@@ -30,6 +30,15 @@ def station_env(cp):
     }
 
 
+def child_env(cp, paths):
+    env = {**os.environ, **station_env(cp)}
+    vb = os.path.join(paths.get("venv", ""), "bin")
+    if paths.get("venv") and os.path.isdir(vb):
+        env["PATH"] = vb + os.pathsep + env.get("PATH", "")
+        env["VIRTUAL_ENV"] = paths["venv"]
+    return env
+
+
 def parse_line(v, paths):
     m = re.match(r"\s*cwd=(.*?)\s*;\s*cmd=(.*)", v, re.S)
     if not m:
@@ -62,7 +71,7 @@ def run_profile(profile):
     if sec not in cp:
         sys.exit(f"no [{sec}] in pgs.ini")
     paths = pgs_config.paths(cp)
-    env = {**os.environ, **station_env(cp)}
+    env = child_env(cp, paths)
     stop = threading.Event()
     ths = []
     for name, v in cp[sec].items():
@@ -98,7 +107,7 @@ def doctor(profile):
     cp = pgs_config.load(); paths = pgs_config.paths(cp)
     bad = 0
     for label, test in CHECKS.get(profile, []):
-        ok = subprocess.run(test.format(**paths), shell=True, stdout=subprocess.DEVNULL,
+        ok = subprocess.run(test.format(**paths), shell=True, env=child_env(cp, paths), stdout=subprocess.DEVNULL,
                             stderr=subprocess.DEVNULL).returncode == 0
         bad += not ok
         print(f"  [{'ok' if ok else 'FAIL'}] {label}")
